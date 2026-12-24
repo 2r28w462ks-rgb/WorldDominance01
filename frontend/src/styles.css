@@ -182,3 +182,26 @@ footer { display:flex;justify-content:space-between;gap:12px;margin-top:auto;pad
 .map-is-fullscreen{position:fixed!important;inset:0!important;z-index:100!important}
 .map-is-fullscreen .map-controls{top:calc(12px + env(safe-area-inset-top))}
 @media(max-width:600px){.map-controls{right:8px;top:calc(66px + env(safe-area-inset-top));gap:5px}.map-controls button{min-width:39px;min-height:38px;padding:7px}.map-controls button:last-child{font-size:10px}}
+
+/* iPhone and iPad immersive map, native touch gestures */
+.map-preview-screen,.map-is-fullscreen{position:fixed;inset:0;width:100%;height:100vh;height:100dvh;min-height:-webkit-fill-available;overflow:hidden;overscroll-behavior:none}
+.map-is-fullscreen{z-index:9999!important}
+.map-is-fullscreen .country-map-svg{transform-origin:50% 50%;transition:transform .04s linear}
+.full-map-canvas{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.country-map-svg{touch-action:none;-webkit-user-select:none;user-select:none}
+.map-controls button{touch-action:manipulation;cursor:pointer}
+@supports (-webkit-touch-callout:none){.map-preview-screen,.map-is-fullscreen{height:-webkit-fill-available;height:100dvh}}
+/* Diplomacy panel */
+.diplomacy-overlay{position:absolute;z-index:12;inset:0;display:flex;align-items:center;justify-content:center;padding:calc(18px + env(safe-area-inset-top)) 12px calc(18px + env(safe-area-inset-bottom));background:#07120fdc;backdrop-filter:blur(8px)}
+.diplomacy-panel{width:min(520px,100%);max-height:100%;overflow:auto;padding:18px;border:1px solid #718066;border-radius:14px;background:linear-gradient(155deg,#24382f,#132321);box-shadow:0 20px 60px #0009}
+.diplomacy-panel .drawer-head{margin-bottom:10px}
+.diplomacy-panel .drawer-head h3{font:500 27px Georgia,serif}
+.diplomacy-country{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #526052}
+.diplomacy-country>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.diplomacy-country strong{font-size:13px;color:#f0e5c4}
+.diplomacy-country small{font-size:10px;color:#b1c0ae}
+.diplomacy-country .secondary-button{padding:9px;font-size:10px;white-space:nowrap}
+.diplomacy-country .secondary-button:disabled{opacity:.45}
+.diplomacy-meter{height:5px;overflow:hidden;border-radius:5px;background:#0d1918}
+.diplomacy-meter i{display:block;height:100%;border-radius:5px;background:#c9b47e}
+@media(max-width:600px){.diplomacy-panel{padding:14px}.diplomacy-country{align-items:flex-start}.diplomacy-country .secondary-button{max-width:118px;white-space:normal}}
