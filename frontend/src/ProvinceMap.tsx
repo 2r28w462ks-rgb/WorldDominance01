@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
-type Props = { countryName: string; countryCode: string; atWar: boolean };
+type Props = { countryName: string; countryCode?: string; atWar: boolean };
 type Position = [number, number, ...number[]];
 type GeoFeature = {
   type: "Feature";
@@ -62,7 +62,7 @@ export default function ProvinceMap({ countryName, countryCode, atWar }: Props) 
   const [zoom, setZoom] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const iso = isoByCountry[countryCode] || countryCode.toUpperCase();
+  const nameToCode: Record<string, string> = { "россия": "ru", "сша": "us", "соединенные штаты": "us", "китай": "cn", "франция": "fr", "германия": "de", "япония": "jp" };\n  const resolvedCode = countryCode || nameToCode[countryName.trim().toLowerCase()] || "ru";\n  const iso = isoByCountry[resolvedCode] || resolvedCode.toUpperCase();
 
   useEffect(() => {
     const controller = new AbortController();
