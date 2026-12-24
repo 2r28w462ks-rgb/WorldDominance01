@@ -1,19 +1,46 @@
-const scenarios = [
-  {
-    title: "Новый мировой порядок",
-    date: "1 января 2025 года",
-    description: "Начните современную кампанию и определите будущее мира.",
-    status: "Доступен скоро",
-  },
-  {
-    title: "Чистый лист",
-    date: "Настраиваемая дата",
-    description: "Создайте собственную альтернативную историческую эпоху.",
-    status: "Редактор сценариев — в разработке",
-  },
+import { useEffect, useState } from "react";
+
+declare global {
+  interface Window {
+    Telegram?: {
+      WebApp?: {
+        ready: () => void;
+        expand: () => void;
+        close: () => void;
+        initData: string;
+        initDataUnsafe?: { user?: { first_name?: string } };
+        colorScheme?: "light" | "dark";
+        platform?: string;
+      };
+    };
+  }
+}
+
+const countries = [
+  { name: "Российская Федерация", flag: "🇷🇺", capital: "Москва" },
+  { name: "Соединённые Штаты", flag: "🇺🇸", capital: "Вашингтон" },
+  { name: "Китай", flag: "🇨🇳", capital: "Пекин" },
+  { name: "Франция", flag: "🇫🇷", capital: "Париж" },
+  { name: "Германия", flag: "🇩🇪", capital: "Берлин" },
+  { name: "Япония", flag: "🇯🇵", capital: "Токио" },
 ];
 
 export default function App() {
+  const [selected, setSelected] = useState("Российская Федерация");
+  const [telegramReady, setTelegramReady] = useState(false);
+  const [showNotice, setShowNotice] = useState(false);
+
+  useEffect(() => {
+    const webApp = window.Telegram?.WebApp;
+    if (webApp) {
+      webApp.ready();
+      webApp.expand();
+      setTelegramReady(true);
+    }
+  }, []);
+
+  const playerName = window.Telegram?.WebApp?.initDataUnsafe?.user?.first_name;
+
   return (
     <main className="app-shell">
       <header className="topbar">
@@ -32,38 +59,58 @@ export default function App() {
           Управляй государством, заключай союзы, развивай экономику и создавай
           собственную альтернативную реальность.
         </p>
-        <div className="hero-actions">
-          <button className="primary-button" disabled>
-            Скоро — начать партию
-          </button>
-          <span className="hint">Игровой прототип находится в разработке</span>
+        <div className="telegram-status">
+          <span className={telegramReady ? "status-dot online" : "status-dot"} />
+          {telegramReady ? "Telegram Mini App подключён" : "Режим предварительного просмотра"}
+          {playerName ? ` · Привет, ${playerName}!` : ""}
         </div>
       </section>
 
       <section className="section">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">ВЫБЕРИ СВОЮ ЭПОХУ</p>
-            <h2>Сценарии</h2>
+            <p className="eyebrow">ПЕРВЫЙ ШАГ</p>
+            <h2>Выбери государство</h2>
           </div>
-          <span className="counter">02 / 02</span>
+          <span className="counter">01 / 03</span>
         </div>
-        <div className="scenario-grid">
-          {scenarios.map((scenario) => (
-            <article className="scenario-card" key={scenario.title}>
-              <span className="card-kicker">СЦЕНАРИЙ</span>
-              <h3>{scenario.title}</h3>
-              <p className="scenario-date">{scenario.date}</p>
-              <p className="scenario-description">{scenario.description}</p>
-              <span className="status">{scenario.status}</span>
-            </article>
+        <p className="section-intro">Выбор страны станет отправной точкой твоей кампании.</p>
+        <div className="country-grid">
+          {countries.map((country) => (
+            <button
+              className={selected === country.name ? "country-card selected" : "country-card"}
+              key={country.name}
+              onClick={() => setSelected(country.name)}
+              type="button"
+            >
+              <span className="country-flag">{country.flag}</span>
+              <span className="country-info">
+                <strong>{country.name}</strong>
+                <small>Столица: {country.capital}</small>
+              </span>
+              <span className="country-check">{selected === country.name ? "✓" : ""}</span>
+            </button>
           ))}
         </div>
+        <div className="selection-panel">
+          <div>
+            <span className="eyebrow">ТВОЙ ВЫБОР</span>
+            <strong>{countries.find((country) => country.name === selected)?.name}</strong>
+          </div>
+          <button className="primary-button" onClick={() => setShowNotice(true)} type="button">
+            Продолжить
+          </button>
+        </div>
+        {showNotice && (
+          <p className="notice" role="status">
+            Отлично! Выбор страны работает. Следующий этап — сценарии, карта и создание игровой партии.
+          </p>
+        )}
       </section>
 
       <footer>
         <span>WorldDominance © 2026</span>
-        <span>Ранний прототип · Русский язык</span>
+        <span>Тестовая сборка · Русский язык</span>
       </footer>
     </main>
   );
