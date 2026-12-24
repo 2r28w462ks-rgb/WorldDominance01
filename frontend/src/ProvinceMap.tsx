@@ -1,29 +1,104 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-type Props = { countryName: string; atWar: boolean };
-const regions = [
-  { id: "capital", name: "Столичный округ", kind: "Столица", x: 185, y: 120, points: "185,80 265,82 292,130 260,176 185,170 155,128" },
-  { id: "northwest", name: "Северо-запад", kind: "Промышленность", x: 105, y: 95, points: "35,55 155,45 185,80 155,128 90,145 45,110" },
-  { id: "north", name: "Северный край", kind: "Ресурсы", x: 265, y: 48, points: "155,45 285,25 335,65 292,130 265,82 185,80" },
-  { id: "northeast", name: "Северо-восток", kind: "Ресурсы", x: 365, y: 102, points: "335,65 455,48 495,112 425,160 365,145 292,130" },
-  { id: "west", name: "Западный регион", kind: "Торговля", x: 70, y: 205, points: "45,110 90,145 155,128 185,170 155,245 80,265 25,210" },
-  { id: "central", name: "Центральный регион", kind: "Индустрия", x: 235, y: 215, points: "185,170 260,176 292,130 365,145 355,230 280,265 155,245" },
-  { id: "east", name: "Восточный регион", kind: "Логистика", x: 410, y: 220, points: "365,145 425,160 495,112 525,215 465,275 355,230" },
-  { id: "southwest", name: "Юго-запад", kind: "Сельское хозяйство", x: 95, y: 325, points: "25,210 80,265 155,245 180,330 125,385 45,355" },
-  { id: "south", name: "Южный край", kind: "Сельское хозяйство", x: 250, y: 335, points: "155,245 280,265 355,230 365,330 300,385 180,330" },
-  { id: "southeast", name: "Юго-восток", kind: "Пограничье", x: 430, y: 340, points: "355,230 465,275 525,215 545,335 470,385 365,330" },
-  { id: "coast", name: "Приморье", kind: "Порт", x: 555, y: 160, points: "495,112 555,85 585,165 545,215 525,215" },
-  { id: "frontier", name: "Пограничный округ", kind: "Фронтир", x: 555, y: 300, points: "465,275 525,215 545,215 545,335 470,385" },
-];
-export default function ProvinceMap({ countryName, atWar }: Props) {
-  const [selected, setSelected] = useState("capital");
+type Props = { countryName: string; countryCode: string; atWar: boolean };
+type Position = [number, number, ...number[]];
+type GeoFeature = {
+  type: "Feature";
+  properties?: Record<string, unknown>;
+  geometry: { type: "Polygon" | "MultiPolygon"; coordinates: Position[][] | Position[][][] };
+};
+type GeoCollection = { type: "FeatureCollection"; features: GeoFeature[] };
+type BoundaryMetadata = { simplifiedGeometryGeoJSON?: string; gjDownloadURL?: string };
+type Region = { id: string; name: string; kind: string; path: string; center: [number, number] };
+
+const isoByCountry: Record<string, string> = {
+  ru: "RUS", us: "USA", cn: "CHN", fr: "FRA", de: "DEU", jp: "JPN",
+};
+const palette = ["#71866f", "#829078", "#8d896b", "#6e8178", "#8a9279", "#777f68"];
+
+function ringsOf(feature: GeoFeature): Position[][] {
+  if (feature.geometry.type === "Polygon") return feature.geometry.coordinates as Position[][];
+  return (feature.geometry.coordinates as Position[][][]).flat();
+}
+
+function makeRegions(data: GeoCollection): Region[] {
+  const all = data.features.flatMap(feature => ringsOf(feature).flatMap(ring => ring));
+  if (!all.length) return [];
+  const longitudes = all.map(point => point[0]);
+  const latitudes = all.map(point => point[1]);
+  const minLon = Math.min(...longitudes), maxLon = Math.max(...longitudes);
+  const minLat = Math.min(...latitudes), maxLat = Math.max(...latitudes);
+  const width = Math.max(maxLon - minLon, 0.01);
+  const height = Math.max(maxLat - minLat, 0.01);
+  const pad = 24, viewW = 620, viewH = 430;
+  const scale = Math.min((viewW - pad * 2) / width, (viewH - pad * 2) / height);
+  const offsetX = (viewW - width * scale) / 2;
+  const offsetY = (viewH - height * scale) / 2;
+  const project = (point: Position): [number, number] => [
+    offsetX + (point[0] - minLon) * scale,
+    viewH - offsetY - (point[1] - minLat) * scale,
+  ];
+  return data.features.map((feature, index) => {
+    const rings = ringsOf(feature);
+    const points = rings.flat();
+    const projected = points.map(project);
+    const center: [number, number] = projected.length
+      ? [projected.reduce((sum, p) => sum + p[0], 0) / projected.length, projected.reduce((sum, p) => sum + p[1], 0) / projected.length]
+      : [viewW / 2, viewH / 2];
+    const path = rings.map(ring => {
+      const coords = ring.map(project);
+      return coords.map((point, i) => (i === 0 ? "M" : "L") + point[0].toFixed(1) + "," + point[1].toFixed(1)).join(" ") + " Z";
+    }).join(" ");
+    const props = feature.properties || {};
+    const name = String(props.shapeName || props.shapeName_en || props.NAME_1 || props.name || "Регион " + (index + 1));
+    const kind = String(props.shapeType || props.shapeType_en || "Административный регион");
+    return { id: String(props.shapeISO || props.shapeID || name + "-" + index), name, kind, path, center };
+  });
+}
+
+export default function ProvinceMap({ countryName, countryCode, atWar }: Props) {
+  const [regions, setRegions] = useState<Region[]>([]);
+  const [selected, setSelected] = useState("");
   const [zoom, setZoom] = useState(1);
-  const current = regions.find(r => r.id === selected) || regions[0];
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const iso = isoByCountry[countryCode] || countryCode.toUpperCase();
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadBoundaries() {
+      setLoading(true); setError(""); setRegions([]); setSelected("");
+      try {
+        const metadataResponse = await fetch("https://www.geoboundaries.org/api/current/gbOpen/" + iso + "/ADM1/", { signal: controller.signal });
+        if (!metadataResponse.ok) throw new Error("Не удалось получить сведения о границах страны.");
+        const metadata = await metadataResponse.json() as BoundaryMetadata;
+        const geoJsonUrl = metadata.simplifiedGeometryGeoJSON || metadata.gjDownloadURL;
+        if (!geoJsonUrl) throw new Error("Для этой страны пока нет набора провинциальных границ.");
+        const geoResponse = await fetch(geoJsonUrl, { signal: controller.signal });
+        if (!geoResponse.ok) throw new Error("Не удалось загрузить географические данные.");
+        const geoJson = await geoResponse.json() as GeoCollection;
+        const parsed = makeRegions(geoJson);
+        if (!parsed.length) throw new Error("В наборе данных не найдены регионы.");
+        setRegions(parsed); setSelected(parsed[0].id);
+      } catch (reason) {
+        if (reason instanceof Error && reason.name === "AbortError") return;
+        setError(reason instanceof Error ? reason.message : "Ошибка загрузки карты.");
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+    void loadBoundaries();
+    return () => controller.abort();
+  }, [iso]);
+
+  const current = useMemo(() => regions.find(region => region.id === selected) || regions[0], [regions, selected]);
+
   return <div className="province-map-shell">
-    <div className="province-map-toolbar"><div><span className="province-map-kicker">НОВАЯ КАРТА ПРОВИНЦИЙ · WORLD DOMINANCE</span><strong>{countryName}</strong></div><div className="province-zoom"><button type="button" onClick={()=>setZoom(z=>Math.min(1.7,Number((z+0.15).toFixed(2))))} aria-label="Приблизить">＋</button><button type="button" onClick={()=>setZoom(z=>Math.max(1,Number((z-0.15).toFixed(2))))} aria-label="Отдалить">−</button></div></div>
-    <div className="province-map-viewport"><svg viewBox="0 0 620 430" role="img" aria-label={"Схематичная карта провинций государства "+countryName}><defs><pattern id="province-grid-pattern" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M 28 0 L 0 0 0 28" fill="none" stroke="#b9b08a" strokeOpacity=".10" strokeWidth="1"/></pattern><filter id="province-shadow"><feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#07100e" floodOpacity=".35"/></filter></defs><rect width="620" height="430" fill="url(#province-grid-pattern)"/><g transform={`translate(${310*(1-zoom)} ${215*(1-zoom)}) scale(${zoom})`} filter="url(#province-shadow)">{regions.map((r,i)=><g key={r.id} onClick={()=>setSelected(r.id)} style={{cursor:"pointer"}}><polygon points={r.points} fill={selected===r.id?"#c5a96b":atWar&&r.id==="frontier"?"#9a5c4d":["#657d68","#7d8967","#788b78","#8b8061"][i%4]} stroke={selected===r.id?"#f1dfaa":"#c7bd98"} strokeWidth={selected===r.id?3:2} strokeLinejoin="round"/><text x={r.x} y={r.y} textAnchor="middle" fill={selected===r.id?"#17251e":"#f2ebd5"} fontSize={zoom>1.4?12:10} fontWeight="700" pointerEvents="none">{r.name}</text></g>)}</g><text x="22" y="405" fill="#b9b08a" fontSize="10" letterSpacing="2">WORLD DOMINANCE · STRATEGIC ATLAS</text></svg></div>
-    <div className="province-map-legend"><span><i className="legend-controlled"/>Под контролем</span><span><i className="legend-selected"/>Выбрана</span>{atWar&&<span><i className="legend-front"/>Зона конфликта</span>}</div>
-    <article className="province-detail"><div><span className="province-map-kicker">ВЫБРАННАЯ ПРОВИНЦИЯ</span><h4>{current.name}</h4><p>{current.kind} · {countryName}</p></div><span className="province-status">● Под контролем</span></article>
-    <p className="province-map-note">Обновлённая игровая карта: названия всех 12 регионов видны сразу. Это схематичные игровые провинции, не точные административные границы.</p>
+    <div className="province-map-toolbar"><div><span className="province-map-kicker">АДМИНИСТРАТИВНАЯ КАРТА · ADM1</span><strong>{countryName}</strong></div><div className="province-zoom"><button type="button" onClick={() => setZoom(value => Math.min(3, Number((value + 0.2).toFixed(1))))} aria-label="Приблизить">＋</button><button type="button" onClick={() => setZoom(value => Math.max(1, Number((value - 0.2).toFixed(1))))} aria-label="Отдалить">−</button></div></div>
+    <div className="province-map-viewport">
+      {loading ? <div className="province-map-message">Загружаем реальные административные границы…</div> : error ? <div className="province-map-message province-map-error">{error}<small>Проверь подключение к интернету и попробуй открыть карту ещё раз.</small></div> : <svg viewBox="0 0 620 430" role="img" aria-label={"Карта административных регионов страны " + countryName}><defs><pattern id="province-grid-pattern" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M 28 0 L 0 0 0 28" fill="none" stroke="#b9b08a" strokeOpacity=".10" strokeWidth="1"/></pattern><filter id="province-shadow"><feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#07100e" floodOpacity=".3"/></filter></defs><rect width="620" height="430" fill="url(#province-grid-pattern)"/><g transform={`translate(${310 * (1 - zoom)} ${215 * (1 - zoom)}) scale(${zoom})`} filter="url(#province-shadow)">{regions.map((region, index) => <g key={region.id} onClick={() => setSelected(region.id)} style={{ cursor: "pointer" }}><path d={region.path} fill={selected === region.id ? "#c5a96b" : palette[index % palette.length]} fillRule="evenodd" stroke={selected === region.id ? "#f5e5b7" : "#d0c5a2"} strokeWidth={selected === region.id ? 2.4 : 1.15} strokeLinejoin="round"/>{selected === region.id && <text x={region.center[0]} y={region.center[1]} textAnchor="middle" fill="#17251e" fontSize="10" fontWeight="800" pointerEvents="none">{region.name.length > 22 ? region.name.slice(0, 20) + "…" : region.name}</text>}</g>)}</g><text x="20" y="410" fill="#c6bd9c" fontSize="9">GEOBOUNDARIES · {iso} · ADM1</text></svg>}
+    </div>
+    {!loading && !error && <><div className="province-map-legend"><span><i className="legend-controlled"/>Административные регионы</span><span><i className="legend-selected"/>Выбранный регион</span>{atWar && <span><i className="legend-front"/>Страна находится в состоянии войны</span>}</div><article className="province-detail"><div><span className="province-map-kicker">ВЫБРАННЫЙ РЕГИОН</span><h4>{current?.name || "Регион не выбран"}</h4><p>{current?.kind || "Административная единица"} · {countryName}</p></div><span className="province-status">● {regions.length} регионов</span></article></>}
+    <p className="province-map-note">{loading ? "Данные загружаются из открытого географического набора." : error ? "Реальные границы не загружены; схематическая карта не подменяет географические данные." : "Показаны реальные границы административных единиц первого уровня (ADM1). Источник: geoBoundaries; данные и лицензии различаются по странам."}</p>
   </div>;
 }
