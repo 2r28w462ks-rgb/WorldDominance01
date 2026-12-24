@@ -284,3 +284,6 @@ footer { display:flex;justify-content:space-between;gap:12px;margin-top:auto;pad
 .province-map-note{margin:10px 2px 0;color:#a6b1a6;font-size:10px;line-height:1.55}
 @media(min-width:760px){.province-map-shell{padding:18px}.province-map-viewport svg{max-height:500px}.province-map-toolbar strong{font-size:22px}.province-map-legend{font-size:12px}.province-detail{padding:16px}.province-detail h4{font-size:20px}}
 @media(max-width:420px){.province-map-shell{padding:8px}.province-map-toolbar strong{font-size:15px}.province-map-legend{gap:8px;font-size:9px}.province-detail{align-items:flex-start;flex-direction:column}.province-map-viewport svg{min-height:210px}}
+
+.province-map-open{border:1px solid #c5a96b;border-radius:6px;padding:7px 10px;background:#c5a96b;color:#17251e;font:700 10px Arial,sans-serif;white-space:nowrap;cursor:pointer}.province-map-open:active{transform:scale(.97)}
+@media(max-width:700px){.map-hud-bottom{right:10px;left:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:7px}.province-map-open{font-size:11px;padding:9px 12px}}
