@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 type Feature = { properties: Record<string,string>; geometry: { type:string; coordinates:any } };
 type Props = { selectedCode:string; onSelect:(code:string,name:string)=>void };
 const palette=["#668b78","#8b9870","#9a8065","#6d8791","#9a8b68","#7b7895","#8a9b91","#9a766f","#6e927f","#a08d74","#75899a","#8d987d"];
