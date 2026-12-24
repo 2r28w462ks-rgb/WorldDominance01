@@ -54,7 +54,8 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [mapCountryName, setMapCountryName] = useState("");
-  const [mapPreviewOpen, setMapPreviewOpen] = useState(false);\n  const [diplomacyOpen, setDiplomacyOpen] = useState(false);
+  const [mapPreviewOpen, setMapPreviewOpen] = useState(false);
+  const [diplomacyOpen, setDiplomacyOpen] = useState(false);
 
   useEffect(() => {
     const webApp = window.Telegram?.WebApp;
@@ -112,7 +113,8 @@ export default function App() {
     };
     updateCampaign(updated); setNotice("Наступил следующий ход. Доходы и ресурсы начислены.");
   }
-\n  function improveRelations(targetId: string, targetName: string) {
+
+  function improveRelations(targetId: string, targetName: string) {
     if (!activeCampaign) return;
     if (activeCampaign.money < 200) { setNotice("Недостаточно средств для дипломатической миссии (нужно 200)."); return; }
     const current = activeCampaign.diplomacy?.[targetId] ?? 50;
@@ -121,7 +123,8 @@ export default function App() {
     updateCampaign({ ...activeCampaign, money: activeCampaign.money - 200, diplomacy: { ...(activeCampaign.diplomacy || {}), [targetId]: next }, log: [`Дипломатическая миссия в государство «${targetName}»: отношения улучшены до ${next}/100.`, ...activeCampaign.log].slice(0, 20) });
     setNotice("Отношения с государством «" + targetName + "» улучшены.");
   }
-\n  function openCampaign(campaign: Campaign) { setActiveId(campaign.id); setTab("world"); setNotice(""); }
+
+  function openCampaign(campaign: Campaign) { setActiveId(campaign.id); setTab("world"); setNotice(""); }
 
   return (
     <main className={activeCampaign && tab === "world" ? "app-shell map-mode" : "app-shell"}>
@@ -155,12 +158,15 @@ export default function App() {
             <button className="drawer-action" onClick={()=>{setNotice("Экономика · Казна: "+activeCampaign.money.toLocaleString("ru-RU"));setDrawerOpen(false)}} type="button"><span>🏛️</span><b>Обзор государства</b><small>Стабильность {activeCampaign.stability}%</small></button>
             <div className="drawer-section-label">СТРОИТЕЛЬСТВО И РАЗВИТИЕ</div>
             {buildings.map(building=><button className="drawer-action" key={building.id} onClick={()=>{build(building);setDrawerOpen(false)}} type="button"><span>{building.icon}</span><b>{building.name}</b><small>Построено: {activeCampaign.buildings[building.id]} · 💰 {building.money}</small></button>)}
-            <div className="drawer-section-label">ДИПЛОМАТИЯ</div>\n            <button className="drawer-action" onClick={()=>{setDiplomacyOpen(true);setDrawerOpen(false)}} type="button"><span>🤝</span><b>Дипломатия</b><small>Отношения с другими государствами</small></button>\n            <div className="drawer-section-label">ДРУГИЕ РАЗДЕЛЫ</div>
+            <div className="drawer-section-label">ДИПЛОМАТИЯ</div>
+            <button className="drawer-action" onClick={()=>{setDiplomacyOpen(true);setDrawerOpen(false)}} type="button"><span>🤝</span><b>Дипломатия</b><small>Отношения с другими государствами</small></button>
+            <div className="drawer-section-label">ДРУГИЕ РАЗДЕЛЫ</div>
             <button className="drawer-action" onClick={()=>{setTab("history");setDrawerOpen(false)}} type="button"><span>📜</span><b>История кампаний</b></button>
             <button className="drawer-action" onClick={()=>{setActiveId(null);setDrawerOpen(false)}} type="button"><span>🌍</span><b>Все кампании</b></button>
             {notice&&<p className="drawer-notice">{notice}</p>}
           </aside></>}
-          {diplomacyOpen&&<div className="diplomacy-overlay"><section className="diplomacy-panel"><div className="drawer-head"><div><p className="eyebrow">ВНЕШНЯЯ ПОЛИТИКА</p><h3>Дипломатия</h3></div><button onClick={()=>setDiplomacyOpen(false)} type="button">✕</button></div><p className="section-intro">Отправляй дипломатические миссии. Каждая стоит 200 денежных единиц и повышает отношения на 10 пунктов.</p>{countries.filter(item=>item.id!==activeCampaign.countryId).map(item=>{const value=activeCampaign.diplomacy?.[item.id]??50;return <article className="diplomacy-country" key={item.id}><div><strong>{item.flag} {item.name}</strong><small>Отношения: {value}/100</small><div className="diplomacy-meter"><i style={{width:value+"%"}}/></div></div><button className="secondary-button" disabled={value>=100||activeCampaign.money<200} onClick={()=>improveRelations(item.id,item.name)} type="button">{value>=100?"Максимум":"Улучшить · 200"}</button></article>})}<p className="small-note">Показатели дипломатии пока действуют в рамках этой локальной кампании. Реакции ИИ-государств добавим следующим этапом.</p></section></div>}\n          {notice&&!drawerOpen&&<div className="map-toast" role="status">{notice}</div>}
+          {diplomacyOpen&&<div className="diplomacy-overlay"><section className="diplomacy-panel"><div className="drawer-head"><div><p className="eyebrow">ВНЕШНЯЯ ПОЛИТИКА</p><h3>Дипломатия</h3></div><button onClick={()=>setDiplomacyOpen(false)} type="button">✕</button></div><p className="section-intro">Отправляй дипломатические миссии. Каждая стоит 200 денежных единиц и повышает отношения на 10 пунктов.</p>{countries.filter(item=>item.id!==activeCampaign.countryId).map(item=>{const value=activeCampaign.diplomacy?.[item.id]??50;return <article className="diplomacy-country" key={item.id}><div><strong>{item.flag} {item.name}</strong><small>Отношения: {value}/100</small><div className="diplomacy-meter"><i style={{width:value+"%"}}/></div></div><button className="secondary-button" disabled={value>=100||activeCampaign.money<200} onClick={()=>improveRelations(item.id,item.name)} type="button">{value>=100?"Максимум":"Улучшить · 200"}</button></article>})}<p className="small-note">Показатели дипломатии пока действуют в рамках этой локальной кампании. Реакции ИИ-государств добавим следующим этапом.</p></section></div>}
+          {notice&&!drawerOpen&&<div className="map-toast" role="status">{notice}</div>}
         </section>
       </>}
       {tab === "history" && <section className="page-section"><p className="eyebrow">ТВОИ КАМПАНИИ</p><h2>История игр</h2><p className="section-intro">Продолжай старые партии или начинай новую историю.</p>{campaigns.length === 0 ? <div className="empty-state"><span>📚</span><h3>Пока нет кампаний</h3><p>Создай первую кампанию, выбери государство и начни управлять им.</p><button className="secondary-button" onClick={() => { setTab("world"); setActiveId(null); }} type="button">Создать кампанию</button></div> : <div className="history-list">{campaigns.map((campaign) => { const c = countries.find((item) => item.id === campaign.countryId)!; return <article className="history-card" key={campaign.id}><div className="history-flag">{c.flag}</div><div className="history-info"><strong>{campaign.title}</strong><span>{c.name} · {campaign.date} · Ход {campaign.turn}</span><small>{campaign.status === "active" ? "Активная кампания" : "Завершена"}</small></div><button className="secondary-button" onClick={() => openCampaign(campaign)} type="button">Открыть</button></article>; })}</div>}</section>}
