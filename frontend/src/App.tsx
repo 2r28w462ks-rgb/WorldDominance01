@@ -114,7 +114,7 @@ export default function App() {
   function openCampaign(campaign: Campaign) { setActiveId(campaign.id); setTab("world"); setNotice(""); }
 
   return (
-    <main className="app-shell">
+    <main className={activeCampaign && tab === "world" ? "app-shell map-mode" : "app-shell"}>
       <header className="topbar"><div className="brand-mark">WD</div><div className="brand-copy"><p className="eyebrow">ГЕОПОЛИТИЧЕСКАЯ СТРАТЕГИЯ</p><h1>WorldDominance</h1></div><span className="version">PRE-ALPHA</span></header>
       <nav className="main-nav" aria-label="Главная навигация">{tabItems.map((item) => <button key={item.id} className={tab === item.id ? "nav-item active" : "nav-item"} onClick={() => { setTab(item.id); setNotice(""); }} type="button"><span>{item.icon}</span><small>{item.label}</small></button>)}</nav>
 
