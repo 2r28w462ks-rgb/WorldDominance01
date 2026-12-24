@@ -205,3 +205,8 @@ footer { display:flex;justify-content:space-between;gap:12px;margin-top:auto;pad
 .diplomacy-meter{height:5px;overflow:hidden;border-radius:5px;background:#0d1918}
 .diplomacy-meter i{display:block;height:100%;border-radius:5px;background:#c9b47e}
 @media(max-width:600px){.diplomacy-panel{padding:14px}.diplomacy-country{align-items:flex-start}.diplomacy-country .secondary-button{max-width:118px;white-space:normal}}
+
+/* Responsive world map and military gameplay controls */
+@media (max-width: 820px){.full-map-canvas{background:#152d35}.country-map-svg{preserveAspectRatio:xMidYMid meet}.country-name-label{font-size:9px;paint-order:stroke;stroke-width:3px}.map-hud-top{max-width:100%;}.map-hud-resources{flex-wrap:wrap}.strategy-drawer{width:min(380px,92vw)}}
+@media (min-width: 700px) and (max-width: 1100px){.map-hud-top{left:16px;right:16px;padding:10px 14px}.map-hud-country b{font-size:14px}.map-hud-resources{font-size:12px;gap:16px}.map-controls{right:18px}}
+.diplomacy-country .secondary-button:disabled{opacity:.45;cursor:not-allowed}
