@@ -250,3 +250,14 @@ footer { display:flex;justify-content:space-between;gap:12px;margin-top:auto;pad
   .strategy-drawer { width: 390px; }
   .diplomacy-panel { width: min(760px, 80vw); }
 }
+
+
+.pact-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.pact-actions .secondary-button{padding:8px 10px;font-size:10px}
+.pact-actions .secondary-button:disabled{opacity:.42;cursor:not-allowed}
+.province-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.province-card{display:flex;flex-direction:column;gap:6px;min-width:0;padding:12px;border:1px solid #526052;border-radius:10px;background:#1b302b}
+.province-card b{color:#f0e5c4;font-size:12px}
+.province-card small,.province-card span{color:#aebcae;font-size:10px}
+@media(max-width:600px){.pact-actions{justify-content:flex-start}.pact-actions .secondary-button{flex:1;min-width:105px}.province-grid{grid-template-columns:1fr 1fr}}
+@media(min-width:760px) and (max-width:1180px){.pact-actions .secondary-button{font-size:11px;padding:10px 12px}}
