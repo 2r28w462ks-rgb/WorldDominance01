@@ -130,20 +130,53 @@ export default function App() {
       </>}
 
       {tab === "world" && activeCampaign && activeCountry && <>
-        <section className="campaign-banner"><div><p className="eyebrow">АКТИВНАЯ КАМПАНИЯ · ХОД {activeCampaign.turn}</p><h2>{activeCampaign.title}</h2><p>{activeCountry.flag} {activeCountry.name} · {new Date(activeCampaign.date + "T00:00:00").toLocaleDateString("ru-RU")}</p></div><button className="ghost-button" onClick={() => setActiveId(null)} type="button">К кампаниям</button></section>
-        <section className="resource-grid">
-          <div className="resource-card"><span>💰 Казна</span><strong>{activeCampaign.money.toLocaleString("ru-RU")}</strong></div>
-          <div className="resource-card"><span>🔩 Сталь</span><strong>{activeCampaign.steel.toLocaleString("ru-RU")}</strong></div>
-          <div className="resource-card"><span>👥 Людские ресурсы</span><strong>{activeCampaign.manpower.toLocaleString("ru-RU")}</strong></div>
-          <div className="resource-card"><span>🏛️ Стабильность</span><strong>{activeCampaign.stability}%</strong></div>
+        <section className="strategy-topline">
+          <div className="strategy-title"><span className="country-emblem">{activeCountry.flag}</span><div><p className="eyebrow">НАЦИОНАЛЬНЫЙ ШТАБ · ХОД {activeCampaign.turn}</p><h2>{activeCampaign.title}</h2><small>{activeCountry.name} · Столица: {activeCountry.capital}</small></div></div>
+          <div className="date-box"><span>ТЕКУЩАЯ ДАТА</span><strong>{new Date(new Date(activeCampaign.date + "T00:00:00").getTime() + (activeCampaign.turn - 1) * 7 * 86400000).toLocaleDateString("ru-RU", { day: "numeric", month: "short", year: "numeric" })}</strong><button onClick={advanceTurn} type="button">Следующий ход →</button></div>
         </section>
-        <section className="section"><div className="section-heading"><div><p className="eyebrow">ГОСУДАРСТВО</p><h2>Строительство</h2></div><span className="counter">ОБЪЕКТЫ И ПРОМЫШЛЕННОСТЬ</span></div>
-          <p className="section-intro">Развивай экономику и военную инфраструктуру. Каждый объект требует денег, стали и рабочих.</p>
-          <div className="building-grid">{buildings.map((building) => <article className="building-card" key={building.id}><div className="building-top"><span className="building-icon">{building.icon}</span><span className="building-count">Построено: {activeCampaign.buildings[building.id]}</span></div><h3>{building.name}</h3><p>{building.description}</p><div className="cost-list"><span>💰 {building.money.toLocaleString("ru-RU")}</span><span>🔩 {building.steel}</span><span>👥 {building.manpower.toLocaleString("ru-RU")}</span></div><small className="production-note">{building.production}</small><button className="secondary-button build-button" onClick={() => build(building)} type="button">Построить</button></article>)}</div>
-          <div className="turn-panel"><div><p className="eyebrow">УПРАВЛЕНИЕ ВРЕМЕНЕМ</p><strong>Готовы отдать приказы?</strong><small>За ход страна получает базовые доходы, ресурсы и промышленную продукцию.</small></div><button className="primary-button" onClick={advanceTurn} type="button">Завершить ход →</button></div>
+        <section className="command-strip">
+          <div className="command-stat"><span>💰</span><div><small>Казна</small><strong>{activeCampaign.money.toLocaleString("ru-RU")}</strong></div></div>
+          <div className="command-stat"><span>⚙️</span><div><small>Сталь</small><strong>{activeCampaign.steel.toLocaleString("ru-RU")}</strong></div></div>
+          <div className="command-stat"><span>👥</span><div><small>Население / резерв</small><strong>{activeCampaign.manpower.toLocaleString("ru-RU")}</strong></div></div>
+          <div className="command-stat"><span>🏛️</span><div><small>Стабильность</small><strong>{activeCampaign.stability}%</strong></div></div>
+        </section>
+        <section className="war-room">
+          <div className="map-heading"><div><p className="eyebrow">ГЕОПОЛИТИЧЕСКАЯ ОБСТАНОВКА</p><h3>Карта мира</h3></div><div className="map-tools"><span><i className="legend-dot own"></i> Ваша страна</span><span><i className="legend-dot other"></i> Другие державы</span></div></div>
+          <div className="visual-map">
+            <div className="map-gridlines"></div>
+            <svg className="world-svg" viewBox="0 0 1000 500" role="img" aria-label="Схематическая карта мира">
+              <defs><pattern id="mapTexture" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#9eaa8d" opacity=".12"/></pattern></defs>
+              <g className="continent"><path d="M75 112 L118 75 188 63 226 91 267 99 285 139 257 170 238 205 208 218 197 261 166 280 143 248 115 236 103 199 75 180 56 143Z"/><path d="M231 278 L272 292 295 332 286 377 264 425 245 397 237 352 216 320Z"/><path d="M420 106 L454 84 492 92 512 116 500 143 473 153 448 139Z"/><path d="M455 159 L493 153 526 176 541 220 524 270 503 314 477 287 464 241 443 207Z"/><path d="M514 88 L566 60 642 67 690 91 755 85 821 112 875 153 857 195 811 207 786 244 742 249 706 221 668 234 634 208 598 221 573 185 536 171Z"/><path d="M525 267 L570 255 606 280 614 326 587 376 556 397 532 359 510 316Z"/><path d="M816 325 L859 310 901 330 920 365 889 390 845 378Z"/><path d="M350 70 L365 60 380 73 370 91Z"/></g>
+              <g className="map-borders"><path d="M105 145 L175 150 220 125 M160 205 L225 190 M472 180 L512 190 M580 126 L620 165 680 151 730 180 790 150 M650 205 L690 220 740 205 M552 286 L584 320"/></g>
+              <g className="map-labels"><text x="155" y="170">СЕВЕРНАЯ АМЕРИКА</text><text x="480" y="132">ЕВРОПА</text><text x="690" y="130">АЗИЯ</text><text x="560" y="350">АФРИКА</text><text x="255" y="365">ЮЖНАЯ АМЕРИКА</text></g>
+            </svg>
+            <button className={activeCampaign.countryId === "ru" ? "map-pin pin-ru selected" : "map-pin pin-ru"} onClick={() => setNotice("Россия · Москва · Ваше государство")} type="button"><b>🇷🇺</b><span>Россия</span></button>
+            <button className={activeCampaign.countryId === "us" ? "map-pin pin-us selected" : "map-pin pin-us"} onClick={() => setNotice("США · Вашингтон")} type="button"><b>🇺🇸</b><span>США</span></button>
+            <button className={activeCampaign.countryId === "cn" ? "map-pin pin-cn selected" : "map-pin pin-cn"} onClick={() => setNotice("Китай · Пекин")} type="button"><b>🇨🇳</b><span>Китай</span></button>
+            <button className={activeCampaign.countryId === "fr" ? "map-pin pin-fr selected" : "map-pin pin-fr"} onClick={() => setNotice("Франция · Париж")} type="button"><b>🇫🇷</b><span>Франция</span></button>
+            <button className={activeCampaign.countryId === "de" ? "map-pin pin-de selected" : "map-pin pin-de"} onClick={() => setNotice("Германия · Берлин")} type="button"><b>🇩🇪</b><span>Германия</span></button>
+            <button className={activeCampaign.countryId === "jp" ? "map-pin pin-jp selected" : "map-pin pin-jp"} onClick={() => setNotice("Япония · Токио")} type="button"><b>🇯🇵</b><span>Япония</span></button>
+            <div className="map-zoom"><button type="button" onClick={() => setNotice("Масштаб карты будет расширен в следующем обновлении.")}>＋</button><button type="button" onClick={() => setNotice("Масштаб карты будет уменьшен в следующем обновлении.")}>−</button></div>
+            <span className="map-watermark">WORLD DOMINANCE · STRATEGIC MAP</span>
+          </div>
+          <div className="map-footer"><span>◉ Схематическая карта · глобальный обзор</span><button type="button" onClick={() => setActiveId(null)}>← Все кампании</button></div>
+        </section>
+        <section className="strategy-columns">
+          <div className="strategy-panel"><div className="panel-heading"><div><p className="eyebrow">ГОСУДАРСТВО</p><h3>Министерства</h3></div><span>УПРАВЛЕНИЕ</span></div>
+            <button className="ministry-row" onClick={() => setNotice("Экономика: промышленность приносит доход каждый ход.")} type="button"><span className="ministry-icon">🏭</span><span><b>Экономика</b><small>{activeCampaign.buildings.factory} заводов · {activeCampaign.buildings.infrastructure} инфраструктурных объектов</small></span><i>›</i></button>
+            <button className="ministry-row" onClick={() => setNotice("Военное ведомство: военные базы и верфи доступны для строительства.")} type="button"><span className="ministry-icon">⚔️</span><span><b>Военное ведомство</b><small>{activeCampaign.buildings.barracks} военных баз · {activeCampaign.buildings.shipyard} верфей</small></span><i>›</i></button>
+            <button className="ministry-row" onClick={() => setNotice("Наука: научные центры будут использоваться для исследований.")} type="button"><span className="ministry-icon">🔬</span><span><b>Наука и технологии</b><small>{activeCampaign.buildings.research} научных центров</small></span><i>›</i></button>
+          </div>
+          <div className="strategy-panel"><div className="panel-heading"><div><p className="eyebrow">СВОДКА</p><h3>Состояние страны</h3></div><span>ОТЧЁТ</span></div>
+            <div className="stability-line"><span>Внутренняя стабильность</span><b>{activeCampaign.stability}%</b></div><div className="stability-track"><i style={{ width: activeCampaign.stability + "%" }} /></div>
+            <div className="quick-facts"><div><small>Столица</small><b>{activeCountry.capital}</b></div><div><small>Регион</small><b>{activeCountry.region}</b></div><div><small>Сценарий</small><b>{activeCampaign.scenario === "custom" ? "Своя история" : activeCampaign.scenario === "modern" ? "Современный мир" : activeCampaign.scenario === "ww2" ? "Вторая мировая" : activeCampaign.scenario === "coldwar" ? "Холодная война" : "Первая мировая"}</b></div></div>
+          </div>
+        </section>
+        <section className="section construction-section"><div className="section-heading"><div><p className="eyebrow">РАЗВИТИЕ ТЕРРИТОРИЙ</p><h2>Строительство</h2></div><span className="counter">ПРОМЫШЛЕННОСТЬ И ИНФРАСТРУКТУРА</span></div>
+          <div className="building-grid">{buildings.map((building) => <article className="building-card" key={building.id}><div className="building-top"><span className="building-icon">{building.icon}</span><span className="building-count">Уровень: {activeCampaign.buildings[building.id]}</span></div><h3>{building.name}</h3><p>{building.description}</p><div className="cost-list"><span>💰 {building.money.toLocaleString("ru-RU")}</span><span>🔩 {building.steel}</span><span>👥 {building.manpower.toLocaleString("ru-RU")}</span></div><small className="production-note">{building.production}</small><button className="secondary-button build-button" onClick={() => build(building)} type="button">Построить объект</button></article>)}</div>
           {notice && <p className="notice" role="status">{notice}</p>}
         </section>
-        <section className="section log-section"><div className="section-heading"><div><p className="eyebrow">ЛЕТОПИСЬ</p><h2>События кампании</h2></div></div><div className="event-log">{activeCampaign.log.map((entry, index) => <div className="log-entry" key={index}><span>◈</span>{entry}</div>)}</div></section>
+        <section className="section log-section"><div className="section-heading"><div><p className="eyebrow">РАЗВЕДСВОДКА И ЛЕТОПИСЬ</p><h2>Последние события</h2></div></div><div className="event-log">{activeCampaign.log.slice(0,4).map((entry,index)=><div className="log-entry" key={index}><span>◈</span>{entry}</div>)}</div></section>
       </>}
 
       {tab === "history" && <section className="page-section"><p className="eyebrow">ТВОИ КАМПАНИИ</p><h2>История игр</h2><p className="section-intro">Продолжай старые партии или начинай новую историю.</p>{campaigns.length === 0 ? <div className="empty-state"><span>📚</span><h3>Пока нет кампаний</h3><p>Создай первую кампанию, выбери государство и начни управлять им.</p><button className="secondary-button" onClick={() => { setTab("world"); setActiveId(null); }} type="button">Создать кампанию</button></div> : <div className="history-list">{campaigns.map((campaign) => { const c = countries.find((item) => item.id === campaign.countryId)!; return <article className="history-card" key={campaign.id}><div className="history-flag">{c.flag}</div><div className="history-info"><strong>{campaign.title}</strong><span>{c.name} · {campaign.date} · Ход {campaign.turn}</span><small>{campaign.status === "active" ? "Активная кампания" : "Завершена"}</small></div><button className="secondary-button" onClick={() => openCampaign(campaign)} type="button">Открыть</button></article>; })}</div>}</section>}
