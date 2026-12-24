@@ -13,7 +13,7 @@ type Building = { id: BuildingId; name: string; icon: string; description: strin
 type Campaign = {
   id: string; title: string; countryId: string; date: string; scenario: string; turn: number;
   money: number; steel: number; manpower: number; stability: number;
-  buildings: Record<BuildingId, number>; log: string[]; status: "active" | "finished"; countryName?: string; capital?: string; diplomacy?: Record<string, number>; armies?: number; wars?: string[];
+  buildings: Record<BuildingId, number>; log: string[]; status: "active" | "finished"; countryName?: string; capital?: string; diplomacy?: Record<string, number>; armies?: number; wars?: string[]; trade?: string[]; alliances?: string[]; nonAggression?: string[]; units?: { infantry: number; tanks: number; ships: number }; provinces?: number;
 };
 const countries = [
   { id: "ru", name: "Россия", flag: "🇷🇺", capital: "Москва", region: "Евразия" },
@@ -57,6 +57,8 @@ export default function App() {
   const [mapPreviewOpen, setMapPreviewOpen] = useState(false);
   const [diplomacyOpen, setDiplomacyOpen] = useState(false);
   const [warOpen, setWarOpen] = useState(false);
+  const [pactOpen, setPactOpen] = useState(false);
+  const [provinceOpen, setProvinceOpen] = useState(false);
 
   useEffect(() => {
     const webApp = window.Telegram?.WebApp;
@@ -83,7 +85,7 @@ export default function App() {
     const campaign: Campaign = {
       id: makeId(), title: campaignTitle.trim() || "Новая кампания", countryId: selected, date: startDate,
       scenario, turn: 1, money: 5000, steel: 1000, manpower: 100000, stability: 75,
-      buildings: initialBuildings(), diplomacy: Object.fromEntries(countries.filter((item) => item.id !== selected).map((item) => [item.id, 50])), log: ["Кампания создана. Вы приняли руководство государством.", "Правительство ожидает первых распоряжений."], status: "active",
+      buildings: initialBuildings(), diplomacy: Object.fromEntries(countries.filter((item) => item.id !== selected).map((item) => [item.id, 50])), units: { infantry: 0, tanks: 0, ships: 0 }, provinces: 8, log: ["Кампания создана. Вы приняли руководство государством.", "Правительство ожидает первых распоряжений."], status: "active",
     };
     setCampaigns((previous) => [campaign, ...previous]);
     setActiveId(campaign.id); setNotice("");
@@ -105,12 +107,18 @@ export default function App() {
   function advanceTurn() {
     if (!activeCampaign) return;
     const industrialIncome = activeCampaign.buildings.factory * 100 + activeCampaign.buildings.infrastructure * 60;
+    const aiNotes = countries.filter(item => item.id !== activeCampaign.countryId).map(item => { const relation = activeCampaign.diplomacy?.[item.id] ?? 50; return relation >= 75 ? item.name + " предлагает укрепить сотрудничество." : relation <= 25 ? item.name + " выражает недовольство вашей политикой." : ""; }).filter(Boolean);
+    const eventPool = ["Экономический подъём увеличил доход казны на 150.", "Общественная программа повысила стабильность на 3 пункта.", "Промышленный заказ принёс 50 стали.", "Неурожай снизил доход на 100."];
+    const event = eventPool[(activeCampaign.turn - 1) % eventPool.length];
     const updated: Campaign = {
       ...activeCampaign, turn: activeCampaign.turn + 1,
       money: activeCampaign.money + 300 + industrialIncome,
       steel: activeCampaign.steel + 40 + activeCampaign.buildings.factory * 20,
       manpower: activeCampaign.manpower + 1500,
-      log: [`Ход ${activeCampaign.turn + 1}: бюджет пополнен, промышленность выпустила ресурсы.`, ...activeCampaign.log].slice(0, 20),
+      money: activeCampaign.money + 300 + industrialIncome + (activeCampaign.turn % 4 === 0 ? 150 : 0),
+      steel: activeCampaign.steel + 40 + activeCampaign.buildings.factory * 20 + (activeCampaign.turn % 4 === 2 ? 50 : 0),
+      stability: Math.min(100, activeCampaign.stability + (activeCampaign.turn % 3 === 0 ? 1 : 0)),
+      log: [`Событие: ${event}`, ...aiNotes, `Ход ${activeCampaign.turn + 1}: доходы и производство начислены.`, ...activeCampaign.log].slice(0, 20),
     };
     updateCampaign(updated); setNotice("Наступил следующий ход. Доходы и ресурсы начислены.");
   }
@@ -127,6 +135,28 @@ export default function App() {
     if (activeCampaign.money < 300) { setNotice("Для объявления войны требуется 300 денежных единиц."); return; }
     updateCampaign({ ...activeCampaign, money: activeCampaign.money - 300, stability: Math.max(0, activeCampaign.stability - 10), wars: [...(activeCampaign.wars || []), targetId], log: ["Объявлена война государству «" + targetName + "». Началась военная мобилизация.", ...activeCampaign.log].slice(0,20) });
     setWarOpen(false); setNotice("Война объявлена: " + targetName + ". Боевые действия и захват территорий будут следующим этапом.");
+  }
+
+  function signPact(targetId: string, targetName: string, kind: "trade" | "alliance" | "nonAggression") {
+    if (!activeCampaign) return;
+    const key = kind === "trade" ? "trade" : kind === "alliance" ? "alliances" : "nonAggression";
+    const list = activeCampaign[key] || [];
+    if (list.includes(targetId)) { setNotice("Такое соглашение уже действует."); return; }
+    const cost = kind === "trade" ? 250 : kind === "alliance" ? 500 : 150;
+    if (activeCampaign.money < cost) { setNotice("Недостаточно средств для заключения соглашения."); return; }
+    updateCampaign({ ...activeCampaign, money: activeCampaign.money - cost, [key]: [...list, targetId], log: [`Заключено соглашение с государством «${targetName}»: ${kind === "trade" ? "торговля" : kind === "alliance" ? "союз" : "пакт о ненападении"}.`, ...activeCampaign.log].slice(0,20) });
+    setNotice("Соглашение с государством «" + targetName + "» заключено.");
+  }
+
+  function produceUnit(kind: "infantry" | "tanks" | "ships") {
+    if (!activeCampaign) return;
+    const costs = { infantry: [250, 40, 2000], tanks: [700, 180, 1000], ships: [900, 220, 500] }[kind];
+    if (kind === "ships" && activeCampaign.buildings.shipyard < 1) { setNotice("Сначала построй верфь."); return; }
+    if (kind === "tanks" && activeCampaign.buildings.factory < 2) { setNotice("Для танков нужно минимум 2 завода."); return; }
+    if (activeCampaign.money < costs[0] || activeCampaign.steel < costs[1] || activeCampaign.manpower < costs[2]) { setNotice("Недостаточно ресурсов для производства подразделения."); return; }
+    const label = kind === "infantry" ? "пехотная бригада" : kind === "tanks" ? "танковый батальон" : "военный корабль";
+    updateCampaign({ ...activeCampaign, money: activeCampaign.money-costs[0], steel: activeCampaign.steel-costs[1], manpower: activeCampaign.manpower-costs[2], units: { infantry: activeCampaign.units?.infantry || 0, tanks: activeCampaign.units?.tanks || 0, ships: activeCampaign.units?.ships || 0, [kind]: (activeCampaign.units?.[kind] || 0)+1 }, log: [`Произведено: ${label}.`, ...activeCampaign.log].slice(0,20) });
+    setNotice("Производство завершено: " + label + ".");
   }
 
   function improveRelations(targetId: string, targetName: string) {
@@ -166,7 +196,7 @@ export default function App() {
       {tab === "world" && activeCampaign && activeCountry && <>
         <section className="map-game-screen">
           <div className="map-hud-top"><button className="map-menu-toggle" onClick={()=>setDrawerOpen(!drawerOpen)} type="button" aria-label="Открыть меню">☰</button><div className="map-hud-country"><b>{activeCountry.flag} {activeCountry.name}</b><small>{activeCountry.capital} · Ход {activeCampaign.turn}</small></div><div className="map-hud-resources"><span>💰 {activeCampaign.money.toLocaleString("ru-RU")}</span><span>🔩 {activeCampaign.steel.toLocaleString("ru-RU")}</span><span>👥 {activeCampaign.manpower.toLocaleString("ru-RU")}</span></div><button className="map-next-turn" onClick={advanceTurn} type="button">▶ Ход</button></div>
-          <WorldMap selectedCode={activeCampaign.countryId} onSelect={(code,name)=>{setMapCountryName(name);updateCampaign({...activeCampaign,countryId:code,countryName:name,capital:"Столица уточняется",log:[ "Выбрана страна: "+name, ...activeCampaign.log].slice(0,20)});setNotice("Вы выбрали "+name+". Столица и стартовые параметры будут уточнены в настройках сценария.");}} />
+          <WorldMap selectedCode={activeCampaign.countryId} onSelect={(code,name)=>{setNotice(code === activeCampaign.countryId ? "Это ваша страна." : "Управлять можно только выбранной страной: "+activeCountry.name+". Другие государства контролирует ИИ.");}} />
           <div className="map-hud-bottom"><span>🌐 Мировая политическая карта</span><span>Нажми на страну, чтобы выбрать её</span></div>
           {drawerOpen&&<><button className="drawer-backdrop" onClick={()=>setDrawerOpen(false)} aria-label="Закрыть меню" type="button"/><aside className="strategy-drawer"><div className="drawer-head"><div><p className="eyebrow">WORLD DOMINANCE</p><h3>Управление</h3></div><button onClick={()=>setDrawerOpen(false)} type="button">✕</button></div>
             <div className="drawer-section-label">ГОСУДАРСТВО</div>
@@ -178,13 +208,19 @@ export default function App() {
             <button className="drawer-action" onClick={()=>{setWarOpen(true);setDrawerOpen(false)}} type="button"><span>⚔️</span><b>Объявить войну</b><small>Активных войн: {(activeCampaign.wars || []).length}</small></button>
             <div className="drawer-section-label">ДИПЛОМАТИЯ</div>
             <button className="drawer-action" onClick={()=>{setDiplomacyOpen(true);setDrawerOpen(false)}} type="button"><span>🤝</span><b>Дипломатия</b><small>Отношения с другими государствами</small></button>
+            <div className="drawer-section-label">НОВЫЕ ИГРОВЫЕ СИСТЕМЫ</div>
+            <button className="drawer-action" onClick={()=>{setPactOpen(true);setDrawerOpen(false)}} type="button"><span>🤝</span><b>Торговля, союзы и пакты</b><small>Договоры с ИИ-государствами</small></button>
+            <button className="drawer-action" onClick={()=>{setProvinceOpen(true);setDrawerOpen(false)}} type="button"><span>🗺️</span><b>Провинции и фронт</b><small>{activeCampaign.provinces || 8} регионов под управлением</small></button>
+            <button className="drawer-action" onClick={()=>produceUnit("infantry")} type="button"><span>🏭</span><b>Производство пехоты</b><small>Бригад: {activeCampaign.units?.infantry || 0}</small></button>
+            <button className="drawer-action" onClick={()=>produceUnit("tanks")} type="button"><span>🚜</span><b>Производство танков</b><small>Батальонов: {activeCampaign.units?.tanks || 0} · нужно 2 завода</small></button>
+            <button className="drawer-action" onClick={()=>produceUnit("ships")} type="button"><span>🚢</span><b>Производство кораблей</b><small>Кораблей: {activeCampaign.units?.ships || 0} · нужна верфь</small></button>
             <div className="drawer-section-label">ДРУГИЕ РАЗДЕЛЫ</div>
             <button className="drawer-action" onClick={()=>{setTab("history");setDrawerOpen(false)}} type="button"><span>📜</span><b>История кампаний</b></button>
             <button className="drawer-action" onClick={()=>{setActiveId(null);setDrawerOpen(false)}} type="button"><span>🌍</span><b>Все кампании</b></button>
             {notice&&<p className="drawer-notice">{notice}</p>}
           </aside></>}
           {warOpen&&<div className="diplomacy-overlay"><section className="diplomacy-panel"><div className="drawer-head"><div><p className="eyebrow">ВОЕННАЯ ПОЛИТИКА</p><h3>Объявить войну</h3></div><button onClick={()=>setWarOpen(false)} type="button">✕</button></div><p className="section-intro">Объявление войны стоит 300 денежных единиц и снижает стабильность на 10 пунктов. Боевые действия пока представлены базовой игровой механикой.</p>{countries.filter(item=>item.id!==activeCampaign.countryId).map(item=>{const declared=(activeCampaign.wars||[]).includes(item.id);return <article className="diplomacy-country" key={item.id}><div><strong>{item.flag} {item.name}</strong><small>{declared?"Война уже объявлена":"Государство доступно как цель"}</small></div><button className="secondary-button" disabled={declared||activeCampaign.money<300} onClick={()=>declareWar(item.id,item.name)} type="button">{declared?"Воюем":"Объявить · 300"}</button></article>})}</section></div>}{diplomacyOpen&&<div className="diplomacy-overlay"><section className="diplomacy-panel"><div className="drawer-head"><div><p className="eyebrow">ВНЕШНЯЯ ПОЛИТИКА</p><h3>Дипломатия</h3></div><button onClick={()=>setDiplomacyOpen(false)} type="button">✕</button></div><p className="section-intro">Отправляй дипломатические миссии. Каждая стоит 200 денежных единиц и повышает отношения на 10 пунктов.</p>{countries.filter(item=>item.id!==activeCampaign.countryId).map(item=>{const value=activeCampaign.diplomacy?.[item.id]??50;return <article className="diplomacy-country" key={item.id}><div><strong>{item.flag} {item.name}</strong><small>Отношения: {value}/100</small><div className="diplomacy-meter"><i style={{width:value+"%"}}/></div></div><button className="secondary-button" disabled={value>=100||activeCampaign.money<200} onClick={()=>improveRelations(item.id,item.name)} type="button">{value>=100?"Максимум":"Улучшить · 200"}</button></article>})}<p className="small-note">Показатели дипломатии пока действуют в рамках этой локальной кампании. Реакции ИИ-государств добавим следующим этапом.</p></section></div>}
-          {notice&&!drawerOpen&&<div className="map-toast" role="status">{notice}</div>}
+          {pactOpen&&<div className="diplomacy-overlay"><section className="diplomacy-panel"><div className="drawer-head"><div><p className="eyebrow">МЕЖДУНАРОДНЫЕ ОТНОШЕНИЯ</p><h3>Договоры</h3></div><button onClick={()=>setPactOpen(false)} type="button">✕</button></div><p className="section-intro">Торговля даёт +100 денег за ход. Союз и пакт о ненападении фиксируются в дипломатии кампании.</p>{countries.filter(item=>item.id!==activeCampaign.countryId).map(item=><article className="diplomacy-country" key={item.id}><div><strong>{item.flag} {item.name}</strong><small>Торговля: {(activeCampaign.trade||[]).includes(item.id)?"есть":"нет"} · Союз: {(activeCampaign.alliances||[]).includes(item.id)?"есть":"нет"} · Ненападение: {(activeCampaign.nonAggression||[]).includes(item.id)?"есть":"нет"}</small></div><div className="pact-actions"><button className="secondary-button" onClick={()=>signPact(item.id,item.name,"trade")} disabled={(activeCampaign.trade||[]).includes(item.id)}>Торговля · 250</button><button className="secondary-button" onClick={()=>signPact(item.id,item.name,"alliance")} disabled={(activeCampaign.alliances||[]).includes(item.id)}>Союз · 500</button><button className="secondary-button" onClick={()=>signPact(item.id,item.name,"nonAggression")} disabled={(activeCampaign.nonAggression||[]).includes(item.id)}>Ненападение · 150</button></div></article>)}</section></div>}{provinceOpen&&<div className="diplomacy-overlay"><section className="diplomacy-panel"><div className="drawer-head"><div><p className="eyebrow">ТЕРРИТОРИАЛЬНОЕ УПРАВЛЕНИЕ</p><h3>Провинции и фронт</h3></div><button onClick={()=>setProvinceOpen(false)} type="button">✕</button></div><p className="section-intro">Пока это стратегическая модель регионов, а не точные реальные границы. Война влияет на стабильность; полноценные перемещения армий и захват провинций станут отдельным серверным этапом.</p><div className="province-grid">{["Столичный регион","Северный регион","Южный регион","Западный регион","Восточный регион","Промышленный центр","Портовый регион","Пограничный регион"].map((name,i)=><article className="province-card" key={name}><b>{name}</b><small>{i===0?"Столица":i===5?"Промышленность":i===6?"Морская логистика":"Регион "+(i+1)}</small><span>{i===0?"🏛️":i===6?"⚓":"📍"} Под контролем</span></article>)}</div></section></div>}{notice&&!drawerOpen&&<div className="map-toast" role="status">{notice}</div>}
         </section>
       </>}
       {tab === "history" && <section className="page-section"><p className="eyebrow">ТВОИ КАМПАНИИ</p><h2>История игр</h2><p className="section-intro">Продолжай старые партии или начинай новую историю.</p>{campaigns.length === 0 ? <div className="empty-state"><span>📚</span><h3>Пока нет кампаний</h3><p>Создай первую кампанию, выбери государство и начни управлять им.</p><button className="secondary-button" onClick={() => { setTab("world"); setActiveId(null); }} type="button">Создать кампанию</button></div> : <div className="history-list">{campaigns.map((campaign) => { const c = countries.find((item) => item.id === campaign.countryId) ?? { id: campaign.countryId, name: campaign.countryName || "Неизвестная страна", flag: "🌐", capital: campaign.capital || "Столица", region: "Мир" }; return <article className="history-card" key={campaign.id}><div className="history-flag">{c.flag}</div><div className="history-info"><strong>{campaign.title || "Кампания без названия"}</strong><span>{c.name} · {campaign.date || "Дата не указана"} · Ход {campaign.turn || 1}</span><small>{campaign.status === "active" ? "Активная кампания" : "Завершена"}</small></div><button className="secondary-button" onClick={() => openCampaign(campaign)} type="button">Открыть</button></article>; })}</div>}</section>}
