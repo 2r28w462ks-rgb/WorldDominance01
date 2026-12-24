@@ -112,11 +112,9 @@ export default function App() {
     const event = eventPool[(activeCampaign.turn - 1) % eventPool.length];
     const updated: Campaign = {
       ...activeCampaign, turn: activeCampaign.turn + 1,
-      money: activeCampaign.money + 300 + industrialIncome,
-      steel: activeCampaign.steel + 40 + activeCampaign.buildings.factory * 20,
-      manpower: activeCampaign.manpower + 1500,
-      money: activeCampaign.money + 300 + industrialIncome + (activeCampaign.turn % 4 === 0 ? 150 : 0),
+      money: activeCampaign.money + 300 + industrialIncome + (activeCampaign.trade || []).length * 100 + (activeCampaign.turn % 4 === 0 ? 150 : 0),
       steel: activeCampaign.steel + 40 + activeCampaign.buildings.factory * 20 + (activeCampaign.turn % 4 === 2 ? 50 : 0),
+      manpower: activeCampaign.manpower + 1500,
       stability: Math.min(100, activeCampaign.stability + (activeCampaign.turn % 3 === 0 ? 1 : 0)),
       log: [`Событие: ${event}`, ...aiNotes, `Ход ${activeCampaign.turn + 1}: доходы и производство начислены.`, ...activeCampaign.log].slice(0, 20),
     };
