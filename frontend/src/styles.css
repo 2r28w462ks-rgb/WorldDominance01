@@ -261,3 +261,26 @@ footer { display:flex;justify-content:space-between;gap:12px;margin-top:auto;pad
 .province-card small,.province-card span{color:#aebcae;font-size:10px}
 @media(max-width:600px){.pact-actions{justify-content:flex-start}.pact-actions .secondary-button{flex:1;min-width:105px}.province-grid{grid-template-columns:1fr 1fr}}
 @media(min-width:760px) and (max-width:1180px){.pact-actions .secondary-button{font-size:11px;padding:10px 12px}}
+
+
+/* Classic hybrid provincial atlas */
+.province-map-shell{width:100%;margin:12px 0 4px;padding:12px;border:1px solid #665d43;border-radius:13px;background:linear-gradient(145deg,#24352f,#192a2b 68%,#1d2929);box-shadow:inset 0 1px #d5c18b18}
+.province-map-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 2px 12px}
+.province-map-toolbar>div:first-child{display:flex;flex-direction:column;gap:4px}
+.province-map-toolbar strong{font-family:Georgia,serif;font-size:18px;color:#eadbb5;font-weight:500}
+.province-map-kicker{font-size:9px;letter-spacing:.14em;color:#aab398;font-weight:800}
+.province-zoom{display:flex;gap:6px}
+.province-zoom button{width:40px;height:40px;border:1px solid #877950;border-radius:8px;background:#33433a;color:#f0dfb5;font-size:22px;cursor:pointer}
+.province-map-viewport{width:100%;overflow:hidden;border:1px solid #766e51;border-radius:9px;background:radial-gradient(ellipse at center,#405447,#293c37 66%,#223330)}
+.province-map-viewport svg{display:block;width:100%;height:auto;max-height:430px;touch-action:pan-y}
+.province-map-legend{display:flex;flex-wrap:wrap;gap:14px;padding:10px 3px;color:#bdc4b1;font-size:10px}
+.province-map-legend span{display:flex;align-items:center;gap:6px}
+.province-map-legend i{display:inline-block;width:10px;height:10px;border:1px solid #d5c7a0;border-radius:2px}
+.legend-controlled{background:#788b78}.legend-selected{background:#c5a96b}.legend-front{background:#9a5c4d}
+.province-detail{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;border:1px solid #71674c;border-radius:9px;background:#172722}
+.province-detail h4{margin:5px 0 3px;color:#f0dfb5;font-family:Georgia,serif;font-size:17px;font-weight:500}
+.province-detail p{margin:0;color:#aeb9a8;font-size:11px}
+.province-status{white-space:nowrap;color:#9cc39b;font-size:10px}
+.province-map-note{margin:10px 2px 0;color:#a6b1a6;font-size:10px;line-height:1.55}
+@media(min-width:760px){.province-map-shell{padding:18px}.province-map-viewport svg{max-height:500px}.province-map-toolbar strong{font-size:22px}.province-map-legend{font-size:12px}.province-detail{padding:16px}.province-detail h4{font-size:20px}}
+@media(max-width:420px){.province-map-shell{padding:8px}.province-map-toolbar strong{font-size:15px}.province-map-legend{gap:8px;font-size:9px}.province-detail{align-items:flex-start;flex-direction:column}.province-map-viewport svg{min-height:210px}}
