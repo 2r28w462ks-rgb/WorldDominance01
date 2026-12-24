@@ -62,3 +62,42 @@ footer { display:flex;justify-content:space-between;gap:12px;margin-top:auto;pad
   .world-map {height:205px;}.north-america {left:2%;width:31%;}.europe {left:39%;width:23%;}.asia {right:2%;width:37%;}
   footer { flex-direction:column;padding-top:30px; }
 }
+
+
+/* Campaign setup and first playable strategy loop */
+.field-label { display:flex;flex-direction:column;gap:7px;margin:12px 0;color:#cbd5cf;font-size:12px;font-weight:700; }
+.text-field { width:100%;min-height:44px;padding:10px 12px;border:1px solid #45564f;border-radius:8px;background:#172629;color:#edf2f4;font:inherit;font-size:13px; }
+.text-field:focus { outline:1px solid #c9b47e;border-color:#c9b47e; }
+.form-grid { display:grid;grid-template-columns:1fr 1fr;gap:12px; }
+.country-heading { margin-top:28px; }
+.small-note { color:#81918b;font-size:10px;line-height:1.5;margin:12px 0 0; }
+.campaign-banner { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:30px 0 22px;border-bottom:1px solid #34443f; }
+.campaign-banner h2 { margin:8px 0;font-family:Georgia,serif;font-size:clamp(28px,6vw,42px);font-weight:500;letter-spacing:-.04em; }
+.campaign-banner p:last-child { margin:0;color:#aab8b2;font-size:12px; }
+.ghost-button { padding:9px 12px;border:1px solid #52645b;border-radius:8px;background:transparent;color:#d9e2dc;font-size:11px;white-space:nowrap; }
+.resource-grid { display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0 26px; }
+.resource-card { display:flex;flex-direction:column;gap:8px;padding:12px 10px;border:1px solid #3b4d46;border-radius:10px;background:rgba(30,46,45,.75); }
+.resource-card span { color:#9eada7;font-size:10px; }.resource-card strong { color:#e4d3a3;font-family:Georgia,serif;font-size:20px; }
+.building-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px; }
+.building-card { display:flex;flex-direction:column;padding:14px;border:1px solid #3b4d46;border-radius:11px;background:rgba(30,46,45,.72); }
+.building-top { display:flex;align-items:center;justify-content:space-between;gap:6px; }.building-icon { font-size:26px; }.building-count { color:#d5c18b;font-size:9px; }
+.building-card h3 { margin:10px 0 5px;font-size:15px; }.building-card p { min-height:38px;margin:0;color:#9eada7;font-size:11px;line-height:1.5; }
+.cost-list { display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;color:#d6dcd7;font-size:10px; }
+.production-note { min-height:28px;color:#a9b69f;font-size:10px;line-height:1.4; }
+.build-button { width:100%;margin-top:10px;padding:10px; }
+.turn-panel { display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:18px;padding:16px;border:1px solid #766b4b;border-radius:11px;background:rgba(68,61,42,.35); }
+.turn-panel>div { display:flex;flex-direction:column;gap:6px; }.turn-panel strong { font-size:14px; }.turn-panel small { max-width:370px;color:#aebbb2;font-size:10px;line-height:1.5; }
+.event-log { display:flex;flex-direction:column;gap:0;border:1px solid #34443f;border-radius:10px;overflow:hidden; }
+.log-entry { display:flex;gap:10px;padding:12px;border-bottom:1px solid #34443f;color:#b9c5be;font-size:11px;line-height:1.5; }.log-entry:last-child { border-bottom:0; }.log-entry span { color:#d3bc80; }
+.history-list { display:flex;flex-direction:column;gap:10px;margin-top:18px; }
+.history-card { display:flex;align-items:center;gap:12px;padding:13px;border:1px solid #3b4d46;border-radius:10px;background:rgba(30,46,45,.7); }
+.history-flag { font-size:27px; }.history-info { display:flex;flex:1;flex-direction:column;gap:4px;min-width:0; }.history-info strong {font-size:13px;}.history-info span,.history-info small {color:#9eada7;font-size:10px;}
+@media(max-width:600px) {
+  .form-grid { grid-template-columns:1fr;gap:0; }
+  .resource-grid { grid-template-columns:repeat(2,1fr); }
+  .building-grid { grid-template-columns:1fr; }
+  .turn-panel { align-items:stretch;flex-direction:column; }
+  .turn-panel .primary-button { width:100%; }
+  .campaign-banner { align-items:flex-start;flex-direction:column; }
+  .history-card { flex-wrap:wrap; }.history-card .secondary-button { width:100%; }
+}
