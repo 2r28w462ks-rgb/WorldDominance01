@@ -54,6 +54,7 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [mapCountryName, setMapCountryName] = useState("");
+  const [mapPreviewOpen, setMapPreviewOpen] = useState(false);
 
   useEffect(() => {
     const webApp = window.Telegram?.WebApp;
@@ -124,6 +125,7 @@ export default function App() {
           <div className="section-heading"><div><p className="eyebrow">ШАГ 1 · СЦЕНАРИЙ</p><h2>Настрой кампанию</h2></div><span className="counter">НОВАЯ ИГРА</span></div>
           <label className="field-label">Название кампании<input className="text-field" value={campaignTitle} onChange={(e) => setCampaignTitle(e.target.value)} maxLength={48} /></label>
           <div className="form-grid"><label className="field-label">Дата начала<input className="text-field" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} /></label><label className="field-label">Тип сценария<select className="text-field" value={scenario} onChange={(e) => setScenario(e.target.value)}><option value="custom">Своя история</option><option value="modern">Современный мир</option><option value="ww2">Вторая мировая война</option><option value="coldwar">Холодная война</option><option value="ww1">Первая мировая война</option></select></label></div>
+          <button className="open-world-map-button" onClick={() => setMapPreviewOpen(true)} type="button">🌍 Открыть карту мира на весь экран</button>
           <div className="section-heading country-heading"><div><p className="eyebrow">ШАГ 2 · ГОСУДАРСТВО</p><h2>За кого играть?</h2></div><span className="counter">6 СТРАН ДОСТУПНО</span></div>
           <p className="section-intro">Выбери страну, которой будешь управлять в этой кампании.</p>
           <div className="country-grid">{countries.map((item) => <button className={selected === item.id ? "country-card selected" : "country-card"} key={item.id} onClick={() => setSelected(item.id)} type="button"><span className="country-flag">{item.flag}</span><span className="country-info"><strong>{item.name}</strong><small>{item.capital} · {item.region}</small></span><span className="country-check">{selected === item.id ? "✓" : ""}</span></button>)}</div>
@@ -131,6 +133,8 @@ export default function App() {
           <p className="small-note">Партия сохраняется на этом устройстве. Серверные сохранения и синхронизация между устройствами будут добавлены отдельно.</p>
         </section>
       </>}
+
+      {mapPreviewOpen && tab === "world" && !activeCampaign && <section className="map-preview-screen"><WorldMap selectedCode={selected} onSelect={(code,name)=>{setMapCountryName(name);setNotice("На карте выбрана страна: "+name);}}/><div className="map-preview-top"><button className="map-preview-close" onClick={()=>setMapPreviewOpen(false)} type="button">✕ Закрыть карту</button><strong>Карта мира</strong></div><div className="map-preview-bottom">Коснись страны, чтобы изучить её на карте</div></section>}
 
       {tab === "world" && activeCampaign && activeCountry && <>
         <section className="map-game-screen">
