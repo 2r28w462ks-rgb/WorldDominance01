@@ -36,6 +36,7 @@ const tabItems: { id: Tab; label: string; icon: string }[] = [
   { id: "online", label: "Онлайн", icon: "⚔️" }, { id: "profile", label: "Профиль", icon: "👤" },
 ];
 const STORAGE_KEY = "worlddominance_campaigns_v1";
+const PROMO_STORAGE_KEY = "worlddominance_promo_i_love_you_v1";
 const initialBuildings = (): Record<BuildingId, number> => ({ factory: 1, shipyard: 0, infrastructure: 1, research: 0, barracks: 1 });
 function readCampaigns(): Campaign[] {
   try { const raw = localStorage.getItem(STORAGE_KEY); return raw ? JSON.parse(raw) as Campaign[] : []; } catch { return []; }
@@ -60,6 +61,8 @@ export default function App() {
   const [warOpen, setWarOpen] = useState(false);
   const [pactOpen, setPactOpen] = useState(false);
   const [provinceOpen, setProvinceOpen] = useState(false);
+  const [promoCode, setPromoCode] = useState("");
+  const [promoRedeemed, setPromoRedeemed] = useState(() => localStorage.getItem(PROMO_STORAGE_KEY) === "redeemed");
 
   useEffect(() => {
     const webApp = window.Telegram?.WebApp;
@@ -78,14 +81,14 @@ export default function App() {
   const activeCampaign = campaigns.find((item) => item.id === activeId) ?? null;
   const activeCountry = activeCampaign ? (countries.find((item) => item.id === activeCampaign.countryId) ?? { id: activeCampaign.countryId, name: activeCampaign.countryName || mapCountryName || "Выбранная страна", flag: "🌐", capital: activeCampaign.capital || "Столица", region: "Мир" }) : null;
 
-  function updateCampaign(updated: Campaign) {
+  function redeemPromoCode() {\n    if (promoRedeemed) { setNotice("Промокод уже активирован на этом устройстве."); return; }\n    if (promoCode.trim().toLowerCase() !== "i love you") { setNotice("Промокод не найден. Проверь написание и попробуй ещё раз."); return; }\n    localStorage.setItem(PROMO_STORAGE_KEY, "redeemed");\n    setPromoRedeemed(true);\n    setPromoCode("");\n    setNotice("Промокод активирован! Твой статус — «Лучшая». В новых кампаниях стартовый бюджет составит 1 млрд.");\n  }\n\n  function updateCampaign(updated: Campaign) {
     setCampaigns((previous) => previous.map((item) => item.id === updated.id ? updated : item));
   }
   function createCampaign() {
     const chosen = countries.find((item) => item.id === selected)!;
     const campaign: Campaign = {
       id: makeId(), title: campaignTitle.trim() || "Новая кампания", countryId: selected, date: startDate,
-      scenario, turn: 1, money: 5000, steel: 1000, manpower: 100000, stability: 75,
+      scenario, turn: 1, money: promoRedeemed ? 1000000000 : 5000, steel: 1000, manpower: 100000, stability: 75,
       buildings: initialBuildings(), diplomacy: Object.fromEntries(countries.filter((item) => item.id !== selected).map((item) => [item.id, 50])), units: { infantry: 0, tanks: 0, ships: 0 }, provinces: 8, log: ["Кампания создана. Вы приняли руководство государством.", "Правительство ожидает первых распоряжений."], status: "active",
     };
     setCampaigns((previous) => [campaign, ...previous]);
@@ -228,7 +231,7 @@ export default function App() {
 
       {tab === "online" && <section className="page-section"><p className="eyebrow">МУЛЬТИПЛЕЕР</p><h2>Онлайн-режим</h2><p className="section-intro">Играй вместе с другими правителями в одном историческом мире.</p><div className="feature-card"><span className="feature-icon">🤝</span><div><h3>Совместные партии</h3><p>Каждый игрок управляет своим государством, заключает союзы и соперничает с другими.</p></div><span className="coming-soon">СКОРО</span></div><div className="feature-card"><span className="feature-icon">🔎</span><div><h3>Комнаты и приглашения</h3><p>Создание закрытых лобби, приглашения друзей и поиск открытых партий.</p></div></div><div className="feature-card"><span className="feature-icon">💬</span><div><h3>Дипломатия игроков</h3><p>Переговоры, договоры, союзы и совместные решения.</p></div></div><p className="notice">Для настоящего мультиплеера потребуется сервер: он будет хранить партии, проверять приказы и синхронизировать ходы всех участников.</p></section>}
 
-      {tab === "profile" && <section className="page-section"><p className="eyebrow">УЧЁТНАЯ ЗАПИСЬ</p><h2>Профиль игрока</h2><div className="profile-card"><div className="avatar">{(player?.first_name || nickname).slice(0, 1).toUpperCase()}</div><div><h3>{player?.first_name || nickname}</h3><p>{player?.username ? "@" + player.username : "Игрок WorldDominance"}</p></div><span className="profile-level">НОВИЧОК</span></div><div className="stats-grid"><div className="stat-card"><strong>{campaigns.length}</strong><small>Кампаний создано</small></div><div className="stat-card"><strong>{campaigns.filter((c) => c.status === "finished").length}</strong><small>Завершено</small></div><div className="stat-card"><strong>{campaigns.reduce((sum, c) => sum + c.turn, 0)}</strong><small>Ходов сыграно</small></div></div><p className="notice">Профиль использует имя из Telegram. Данные кампаний сейчас хранятся локально на устройстве.</p></section>}
+      {tab === "profile" && <section className="page-section"><p className="eyebrow">УЧЁТНАЯ ЗАПИСЬ</p><h2>Профиль игрока</h2><div className="profile-card"><div className="avatar">{(player?.first_name || nickname).slice(0, 1).toUpperCase()}</div><div><h3>{player?.first_name || nickname}</h3><p>{player?.username ? "@" + player.username : "Игрок WorldDominance"}</p></div><span className="profile-level">{promoRedeemed ? "ЛУЧШАЯ" : "НОВИЧОК"}</span></div><section className="section promo-section"><div className="section-heading"><div><p className="eyebrow">БОНУС ДЛЯ ИГРОКА</p><h3>Промокод</h3></div><span className="counter">{promoRedeemed ? "АКТИВИРОВАН" : "ОДИН РАЗ"}</span></div><p className="section-intro">{promoRedeemed ? "Промокод I love you уже использован. Новые кампании начинаются с 1 млрд денег." : "Введи промокод и получи особый статус и стартовый капитал 1 млрд для новых кампаний."}</p><div className="form-grid"><input className="text-field" aria-label="Промокод" placeholder="Введи промокод" value={promoCode} onChange={(e) => setPromoCode(e.target.value)} disabled={promoRedeemed} /><button className="primary-button" onClick={redeemPromoCode} disabled={promoRedeemed || !promoCode.trim()} type="button">{promoRedeemed ? "Активирован" : "Активировать"}</button></div></section><div className="stats-grid"><div className="stat-card"><strong>{campaigns.length}</strong><small>Кампаний создано</small></div><div className="stat-card"><strong>{campaigns.filter((c) => c.status === "finished").length}</strong><small>Завершено</small></div><div className="stat-card"><strong>{campaigns.reduce((sum, c) => sum + c.turn, 0)}</strong><small>Ходов сыграно</small></div></div><p className="notice">Профиль использует имя из Telegram. Данные кампаний сейчас хранятся локально на устройстве.</p></section>}
 
       <footer><span>WorldDominance © 2026</span><span>Тестовая сборка · Русский язык</span></footer>
     </main>
